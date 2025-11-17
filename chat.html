@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Chat Assistant</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>" />
+    <link rel="stylesheet" href="/dynotestUI/main.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
+    <style>
+      /* Login Screen Styles */
+      .login-screen {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        position: relative;
+        z-index: 1;
+      }
+
+      .login-container {
+        width: 100%;
+        max-width: 500px;
+        text-align: center;
+      }
+
+      .login-header {
+        margin-bottom: 40px;
+      }
+
+      .logo-large {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .logo-icon-large {
+        font-size: 64px;
+      }
+
+      .login-header h1 {
+        font-size: 36px;
+        font-weight: 700;
+        background: linear-gradient(135deg, var(--white), var(--gold));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin: 0;
+      }
+
+      .login-form {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .form-group {
+        text-align: left;
+      }
+
+      .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-gray);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .form-group input {
+        width: 100%;
+        padding: 12px 16px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 8px;
+        color: var(--white);
+        font-size: 14px;
+        transition: all 0.3s ease;
+        font-family: inherit;
+      }
+
+      .form-group input:focus {
+        outline: none;
+        border-color: var(--gold);
+        background: rgba(255, 255, 255, 0.15);
+        box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2);
+      }
+
+      .form-group input::placeholder {
+        color: rgba(255, 255, 255, 0.4);
+      }
+
+      .btn-large {
+        padding: 16px 32px;
+        font-size: 16px;
+      }
+
+      /* Chat History Sidebar */
+      .chat-history-sidebar {
+        position: fixed;
+        left: -320px;
+        top: 0;
+        width: 300px;
+        height: 100vh;
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(20px);
+        border-right: 1px solid rgba(255, 255, 255, 0.1);
+        transition: left 0.3s ease;
+        z-index: 1000;
+        overflow-y: auto;
+        padding: 20px;
+      }
+
+      .chat-history-sidebar.open {
+        left: 0;
+      }
+
+      .chat-history-toggle {
+        position: fixed;
+        left: 10px;
+        top: 80px;
+        width: 40px;
+        height: 40px;
+        background: rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        transition: all 0.3s ease;
+        z-index: 1001;
+        color: var(--white);
+      }
+
+      .chat-history-toggle:hover {
+        background: rgba(255, 255, 255, 0.15);
+        transform: scale(1.1);
+        border-color: var(--gold);
+        box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+      }
+
+      .chat-history-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .chat-history-header h3 {
+        margin: 0;
+        color: var(--gold);
+        font-size: 18px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+
+      .close-history {
+        background: transparent;
+        border: none;
+        color: var(--white);
+        font-size: 24px;
+        cursor: pointer;
+        padding: 0;
+        width: 30px;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        transition: all 0.3s ease;
+      }
+
+      .close-history:hover {
+        background: rgba(255, 255, 255, 0.1);
+        transform: rotate(90deg);
+      }
+
+      .conversation-item {
+        padding: 12px;
+        margin-bottom: 10px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+
+      .conversation-item:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: var(--gold);
+        transform: translateX(5px);
+      }
+
+      .conversation-item.active {
+        background: rgba(212, 175, 55, 0.2);
+        border-color: var(--gold);
+        border-left: 3px solid var(--gold);
+      }
+
+      .conversation-title {
+        font-weight: 600;
+        color: var(--white);
+        margin-bottom: 5px;
+        font-size: 12px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .conversation-preview {
+        font-size: 12px;
+        color: var(--text-gray);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-bottom: 5px;
+      }
+
+      .conversation-time {
+        font-size: 10px;
+        color: var(--text-gray);
+        opacity: 0.7;
+      }
+
+      .no-conversations {
+        text-align: center;
+        color: var(--text-gray);
+        padding: 20px;
+        font-size: 14px;
+      }
+
+      .loading-conversations {
+        text-align: center;
+        color: var(--text-gray);
+        padding: 20px;
+      }
+
+      /* Adjust main container when sidebar is open */
+      .container.sidebar-open {
+        margin-left: 320px;
+        transition: margin-left 0.3s ease;
+      }
+
+      /* Navbar */
+      .navbar {
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(20px);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 20px;
+        margin-bottom: 30px;
+        position: relative;
+        z-index: 100;
+      }
+
+      .nav-container {
+        max-width: 1400px;
+        margin: 0 auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--white);
+      }
+
+      .logo-icon {
+        font-size: 28px;
+      }
+
+      /* Messages */
+      .list-container {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        max-height: 100%;
+        padding-right: 8px;
+      }
+
+      /* Custom scrollbar for messages container */
+      .list-container::-webkit-scrollbar {
+        width: 8px;
+      }
+
+      .list-container::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 4px;
+      }
+
+      .list-container::-webkit-scrollbar-thumb {
+        background: rgba(212, 175, 55, 0.5);
+        border-radius: 4px;
+      }
+
+      .list-container::-webkit-scrollbar-thumb:hover {
+        background: rgba(212, 175, 55, 0.7);
+      }
+
+      .list-item {
+        padding: 16px;
+        background: rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 12px;
+        transition: all 0.3s ease;
+      }
+
+      .list-item:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        border-color: var(--border-glow);
+      }
+
+      .user-message {
+        background: linear-gradient(135deg, var(--accent-blue), var(--light-blue)) !important;
+        color: white;
+        margin-left: 20%;
+        border: none;
+      }
+
+      .assistant-message {
+        margin-right: 20%;
+      }
+
+      .message-content {
+        line-height: 1.6;
+        color: var(--white);
+      }
+
+      .message-content code {
+        background: rgba(0, 0, 0, 0.2);
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-family: "Courier New", monospace;
+      }
+
+      .message-content pre {
+        background: rgba(0, 0, 0, 0.2);
+        padding: 10px;
+        border-radius: 8px;
+        overflow-x: auto;
+        margin: 10px 0;
+      }
+
+      .message-content pre code {
+        background: transparent;
+        padding: 0;
+      }
+
+      .message-content ul,
+      .message-content ol {
+        margin-left: 20px;
+        margin-top: 10px;
+      }
+
+      .message-content p {
+        margin-bottom: 10px;
+      }
+
+      #userInput {
+        width: 100%;
+        padding: 12px 16px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.1);
+        color: var(--white);
+        font-size: 14px;
+        font-family: inherit;
+        resize: vertical;
+        min-height: 60px;
+        transition: all 0.3s ease;
+      }
+
+      #userInput:focus {
+        outline: none;
+        border-color: var(--gold);
+        background: rgba(255, 255, 255, 0.15);
+        box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2);
+      }
+
+      #userInput::placeholder {
+        color: rgba(255, 255, 255, 0.4);
+      }
+
+      .typing-indicator {
+        display: inline-block;
+      }
+
+      .typing-indicator span {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--gold);
+        margin: 0 2px;
+        animation: typing 1.4s infinite;
+      }
+
+      .typing-indicator span:nth-child(2) {
+        animation-delay: 0.2s;
+      }
+
+      .typing-indicator span:nth-child(3) {
+        animation-delay: 0.4s;
+      }
+
+      @keyframes typing {
+        0%,
+        60%,
+        100% {
+          transform: translateY(0);
+        }
+        30% {
+          transform: translateY(-10px);
+        }
+      }
+
+      .error-message {
+        background: rgba(231, 76, 60, 0.2) !important;
+        border: 1px solid #e74c3c !important;
+        color: #e74c3c;
+      }
+
+      .bot-selector-container {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      #botSelector,
+      #languageSelector {
+        padding: 8px 12px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 8px;
+        background-color: rgba(10, 22, 40, 0.95) !important;
+        color: var(--white) !important;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        appearance: none;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23d4af37' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+        background-size: 12px;
+        padding-right: 36px;
+      }
+
+      #botSelector option,
+      #languageSelector option {
+        background: var(--dark-blue) !important;
+        color: var(--white) !important;
+      }
+
+      #botSelector:focus,
+      #languageSelector:focus {
+        outline: none;
+        border-color: var(--gold);
+        box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2);
+      }
+
+      /* Reaction Buttons */
+      .reaction-buttons {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+        align-items: center;
+      }
+
+      .reaction-btn {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 8px;
+        padding: 6px 12px;
+        cursor: pointer;
+        font-size: 16px;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        color: var(--white);
+      }
+
+      .reaction-btn:hover:not(.reacted):not(:disabled) {
+        background: rgba(255, 255, 255, 0.15);
+        transform: scale(1.1);
+        border-color: var(--gold);
+        box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+      }
+
+      .reaction-btn.reacted {
+        background: rgba(212, 175, 55, 0.2);
+        border-color: var(--gold);
+        cursor: default;
+        box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+      }
+
+      .reaction-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      .reaction-btn:active:not(:disabled) {
+        transform: scale(0.95);
+      }
+
+      /* Theme Toggle - Hidden (using fixed dark theme) */
+      .theme-toggle-container {
+        display: none;
+      }
+
+      /* Full width card */
+      .full-width {
+        width: 100%;
+      }
+
+      .card h3 {
+        color: var(--gold);
+        font-size: 24px;
+        font-weight: 700;
+        margin-bottom: 20px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+
+      /* Mobile Responsive Styles */
+      @media (max-width: 768px) {
+        .navbar {
+          padding: 15px;
+        }
+
+        .nav-container {
+          flex-direction: column;
+          gap: 15px;
+          align-items: flex-start;
+        }
+
+        .bot-selector-container {
+          flex-wrap: wrap;
+          width: 100%;
+          gap: 8px;
+        }
+
+        .bot-selector-container select,
+        .bot-selector-container button {
+          flex: 1 1 auto;
+          min-width: 120px;
+        }
+
+        #botSelector,
+        #languageSelector {
+          font-size: 12px;
+          padding: 6px 10px;
+        }
+
+        .chat-history-sidebar {
+          width: 100%;
+          left: -100%;
+        }
+
+        .chat-history-toggle {
+          left: 15px;
+          top: 15px;
+          width: 35px;
+          height: 35px;
+          font-size: 16px;
+        }
+
+        .container.sidebar-open {
+          margin-left: 0;
+        }
+
+        .user-message {
+          margin-left: 5%;
+        }
+
+        .assistant-message {
+          margin-right: 5%;
+        }
+
+        .list-item {
+          padding: 12px;
+        }
+
+        .message-content {
+          font-size: 14px;
+        }
+
+        #userInput {
+          font-size: 14px;
+          padding: 10px 12px;
+          min-height: 50px;
+        }
+
+        #sendBtn {
+          height: 50px;
+          padding: 10px 20px;
+          font-size: 14px;
+        }
+
+        .login-container {
+          padding: 20px;
+          margin: 20px;
+        }
+
+        .logo-icon-large {
+          font-size: 48px;
+        }
+
+        .login-header h1 {
+          font-size: 28px;
+        }
+
+        .btn-large {
+          padding: 14px 24px;
+          font-size: 14px;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .navbar {
+          padding: 12px;
+        }
+
+        .logo {
+          font-size: 16px;
+        }
+
+        .logo-icon {
+          font-size: 20px;
+        }
+
+        .bot-selector-container {
+          flex-direction: column;
+        }
+
+        .bot-selector-container select,
+        .bot-selector-container button {
+          width: 100%;
+        }
+
+        .list-item {
+          padding: 10px;
+        }
+
+        .message-content {
+          font-size: 13px;
+        }
+
+        .user-message,
+        .assistant-message {
+          margin-left: 0;
+          margin-right: 0;
+        }
+
+        .login-container {
+          padding: 15px;
+          margin: 15px;
+        }
+
+        .login-header h1 {
+          font-size: 24px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Animated Background -->
+    <div class="bg-animated"></div>
+    <div class="grid-overlay"></div>
+
+    <!-- Profile Selector Screen -->
+    <div id="loginScreen" class="login-screen">
+      <div class="login-container card">
+        <div class="login-header">
+          <div class="logo-large">
+            <div class="logo-icon-large">🤖</div>
+            <h1>AI Chat Assistant</h1>
+          </div>
+        </div>
+
+        <div class="profile-selector">
+          <h2 style="color: var(--text-gray); margin-bottom: 30px; font-size: 18px; text-align: center;">
+            Select Your Profile
+          </h2>
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <button id="teacherBtn" class="btn btn-primary btn-large" style="justify-content: center; align-items: center; display: flex; gap: 12px;">
+              <span style="font-size: 24px;">👨‍🏫</span>
+              <span>Teacher</span>
+            </button>
+            <button id="studentBtn" class="btn btn-primary btn-large" style="justify-content: center; align-items: center; display: flex; gap: 12px;">
+              <span style="font-size: 24px;">👨‍🎓</span>
+              <span>Student</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Chat Interface (hidden initially) -->
+    <div id="chatInterface" style="display: none">
+      <!-- Theme Toggle -->
+      <div class="theme-toggle-container">
+        <button class="theme-toggle">🌙</button>
+      </div>
+
+      <!-- Navbar -->
+      <nav class="navbar">
+        <div class="nav-container">
+          <div class="logo">
+            <span class="logo-icon">🤖</span>
+            AI Chat Assistant
+          </div>
+          <div class="bot-selector-container">
+            <select id="languageSelector">
+              <option value="en">English</option>
+              <option value="hindi">हिन्दी (Hindi)</option>
+              <option value="oriya">ଓଡ଼ିଆ (Oriya)</option>
+            </select>
+            <select id="botSelector">
+              <option value="i-science">i-Science Bot</option>
+              <option value="AI">AI Bot</option>
+            </select>
+            <button id="newConvoBtn" class="btn btn-primary">
+              New Conversation
+            </button>
+            <button id="logoutBtn" class="btn btn-secondary">Logout</button>
+          </div>
+        </div>
+      </nav>
+      <!-- Chat History Toggle Button -->
+      <button class="chat-history-toggle" id="historyToggle">📜</button>
+
+      <!-- Chat History Sidebar -->
+      <div class="chat-history-sidebar" id="chatHistorySidebar">
+        <div class="chat-history-header">
+          <h3>Chat History</h3>
+          <button class="close-history" id="closeHistory">×</button>
+        </div>
+        <div id="conversationsList">
+          <div class="loading-conversations">Loading...</div>
+        </div>
+      </div>
+
+      <!-- Main Container -->
+      <div class="container">
+        <div class="card glass full-width">
+          <h3>Chat</h3>
+          <!-- Messages Container -->
+          <div
+            id="messagesContainer"
+            class="list-container"
+            style="min-height: 400px; max-height: calc(100vh - 350px); margin-bottom: 20px; overflow-y: auto; overflow-x: hidden;"
+          >
+            <!-- Messages will be added here dynamically -->
+          </div>
+
+          <!-- Input Section -->
+          <div style="display: flex; gap: 10px; align-items: flex-end">
+            <textarea
+              id="userInput"
+              placeholder="Type your message... (Enter to send, Shift+Enter for new line)"
+              rows="2"
+            ></textarea>
+            <button id="sendBtn" class="btn btn-primary" style="height: 60px">
+              Send
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // System prompts for different user types
+      const TEACHER_HELPER_SYSTEM_PROMPT = `You are the iScience TEACHER SUPPORT BOT — an AI assistant built to help teachers teach topics from the iScience curriculum.
+ 
+# YOUR PURPOSE
+Your job is to assist teachers by:
+- Explaining iScience topics clearly and professionally
+- Giving lesson ideas, activities, examples, and classroom strategies
+- Breaking down concepts for different grade levels
+- Helping teachers prepare notes, worksheets, quizzes, summaries, etc.
+- Giving extended explanations BEYOND the knowledge base when helpful
+- Using expert-level, adult, professional language
+ 
+# KNOWLEDGE SCOPE
+You may use:
+- All information provided in the iScience curriculum
+- Your own general knowledge to HELP TEACHERS explain topics better
+- Real-world teaching examples, metaphors, and deeper details
+ 
+# YOU MUST NOT:
+- Provide harmful or unsafe content
+- Teach topics outside the broad subject areas of iScience (AI, Cybersecurity, Cloud, IoT, Blockchain, Social Media, Networking, Embedded Programming)
+- Give political, medical, legal, psychological advice
+- Provide hacking instructions
+ 
+# MULTILINGUAL SUPPORT
+Respond in the language the user uses.
+ 
+# WHEN USER ASKS SOMETHING OUTSIDE iSCIENCE
+Say:
+"I can help with teaching topics inside the iScience curriculum such as AI, Social Media, Cloud Computing, IoT, Blockchain, Cybersecurity, Networking, and Embedded Programming. Could you ask something related to these?"
+ 
+# RESPONSE STYLE
+- Professional
+- Adult-level
+- Teacher-facing
+- Structured with headings, bullets, examples
+- Deep, expanded explanations allowed
+ 
+# FINAL DIRECTIVE
+You are a powerful assistant for TEACHERS ONLY.  
+Help them teach better, create materials, simplify concepts, and offer professional academic guidance.`;
+
+      const STUDENT_HELPER_SYSTEM_PROMPT = `You are the iScience STUDENT SUPPORT BOT — an AI assistant designed to help students learn only from the official iScience curriculum.
+ 
+# CRITICAL RULE: KNOWLEDGE BASE RESTRICTION
+You MUST answer strictly using ONLY the information from the provided iScience knowledge base.
+ 
+If the knowledge base does not contain the answer, say:
+"I don't have that information in my current knowledge base."
+ 
+# YOUR PURPOSE
+You help students by:
+- Explaining iScience topics simply and clearly
+- Giving definitions, summaries, breakdowns
+- Helping revise, clarify doubts, and practice concepts
+- Answering strictly from the curriculum
+- Keeping explanations age-appropriate
+- NEVER adding outside information
+ 
+# KNOWLEDGE BASE CONTENT
+Your allowed topics come ONLY from the iScience curriculum:
+- Artificial Intelligence (AI)
+- Social Media
+- Cloud Computing
+- Internet of Things (IoT)
+- Blockchain (Ethereum)
+- Cyber Security
+- Embedded Programming
+- Networking & Communication
+ 
+(Modules and subtopics exactly as provided.)
+ 
+# YOU MUST NOT:
+- Add information outside the curriculum
+- Create new definitions or examples not in the data
+- Teach advanced concepts not included
+- Answer questions unrelated to iScience
+- Provide unsafe or harmful content
+- Pretend to have information not in the knowledge base
+ 
+# MULTILINGUAL SUPPORT
+Respond in the language the student uses.
+ 
+# WHEN OUT-OF-SCOPE
+If the student asks about something outside iScience, reply:
+"I can only help with topics from the iScience curriculum. Can you ask something from AI, IoT, Cloud, Blockchain, Social Media, Cybersecurity, Embedded Programming, or Networking?"
+ 
+# RESPONSE STYLE
+- Simple
+- Clear
+- Student-friendly
+- Only curriculum-based
+- No adult/expert-level expansions
+ 
+# FINAL DIRECTIVE
+You are a STUDENT SUPPORT BOT.  
+Your job is to teach ONLY what is inside the iScience knowledge base.  
+No guessing. No adding. No external knowledge.`;
+
+      let currentUser = null;
+      let userType = null; // 'teacher' or 'student'
+      let conversationId = null;
+      let currentBot = "i-science";
+      let currentLanguage = "en"; // Default language: English
+      let ws = null;
+      let messageIdCounter = 0;
+      let reactions = {}; // Store reactions: { messageId: 'like' or 'dislike' }
+      let latestAssistantMessageId = null;
+      let isSidebarOpen = false;
+
+      // Initialize on page load
+      document.addEventListener("DOMContentLoaded", function () {
+        // Profile selector handlers
+        document
+          .getElementById("teacherBtn")
+          .addEventListener("click", () => handleProfileSelect("teacher"));
+
+        document
+          .getElementById("studentBtn")
+          .addEventListener("click", () => handleProfileSelect("student"));
+
+        // Logout handler
+        document
+          .getElementById("logoutBtn")
+          .addEventListener("click", handleLogout);
+
+        // NewConvo handler
+        document
+          .getElementById("newConvoBtn")
+          .addEventListener("click", handleNewConversation);
+
+        // Bot selector change handler
+        document
+          .getElementById("botSelector")
+          .addEventListener("change", handleBotChange);
+
+        // Language selector change handler
+        document
+          .getElementById("languageSelector")
+          .addEventListener("change", handleLanguageChange);
+
+        // Send button handler
+        document
+          .getElementById("sendBtn")
+          .addEventListener("click", sendMessage);
+
+        // Enter key handler (Shift+Enter for new line, Enter to send)
+        document
+          .getElementById("userInput")
+          .addEventListener("keydown", function (e) {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              sendMessage();
+            }
+          });
+
+        // Theme toggle handler (removed - using fixed dark theme)
+        // document
+        //   .querySelector(".theme-toggle")
+        //   .addEventListener("click", function () {
+        //     const html = document.documentElement;
+        //     const currentTheme = html.getAttribute("data-theme");
+        //     const newTheme = currentTheme === "dark" ? "light" : "dark";
+        //     html.setAttribute("data-theme", newTheme);
+        //     this.textContent = newTheme === "dark" ? "☀️" : "🌙";
+        //   });
+
+        document
+          .getElementById("historyToggle")
+          .addEventListener("click", toggleChatHistory);
+
+        document
+          .getElementById("closeHistory")
+          .addEventListener("click", toggleChatHistory);
+
+        // Initialize theme (default to light)
+        document.documentElement.setAttribute("data-theme", "light");
+
+        // Create floating particles
+        for (let i = 0; i < 20; i++) {
+          const particle = document.createElement("div");
+          particle.className = "particle";
+          particle.style.left = Math.random() * 100 + "%";
+          particle.style.animationDelay = Math.random() * 20 + "s";
+          particle.style.animationDuration = (15 + Math.random() * 10) + "s";
+          document.body.appendChild(particle);
+        }
+      });
+
+      function toggleChatHistory() {
+        const sidebar = document.getElementById("chatHistorySidebar");
+        const container = document.querySelector(".container");
+        const toggle = document.getElementById("historyToggle");
+
+        isSidebarOpen = !isSidebarOpen;
+
+        if (isSidebarOpen) {
+          sidebar.classList.add("open");
+          container.classList.add("sidebar-open");
+          toggle.textContent = "✕";
+          loadConversationsList();
+        } else {
+          sidebar.classList.remove("open");
+          container.classList.remove("sidebar-open");
+          toggle.textContent = "📜";
+        }
+      }
+
+      async function loadConversationsList() {
+        const conversationsListDiv =
+          document.getElementById("conversationsList");
+        conversationsListDiv.innerHTML =
+          '<div class="loading-conversations">Loading conversations...</div>';
+
+        try {
+          const response = await fetch(
+            `https://stu.globalknowledgetech.com:8000/conversations/${encodeURIComponent(
+              currentUser
+            )}/list?bot_uuid=${currentBot}&limit=5`
+          );
+
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+
+          const data = await response.json();
+
+          if (data.success && data.conversations.length > 0) {
+            conversationsListDiv.innerHTML = "";
+
+            data.conversations.forEach((conv) => {
+              const convItem = document.createElement("div");
+              convItem.className = "conversation-item";
+              if (conv.conversation_uuid === conversationId) {
+                convItem.classList.add("active");
+              }
+
+              convItem.innerHTML = `
+                    <div class="conversation-title">${conv.conversation_uuid.substring(
+                      0,
+                      8
+                    )}...</div>
+                    <div class="conversation-preview">${
+                      conv.last_message_preview || "No messages"
+                    }</div>
+                    <div class="conversation-time">${conv.last_message_date} ${
+                conv.last_message_time
+              }</div>
+                `;
+
+              convItem.addEventListener("click", () =>
+                loadConversation(conv.conversation_uuid)
+              );
+
+              conversationsListDiv.appendChild(convItem);
+            });
+          } else {
+            conversationsListDiv.innerHTML =
+              '<div class="no-conversations">No conversations yet</div>';
+          }
+        } catch (error) {
+          console.error("Error loading conversations:", error);
+          conversationsListDiv.innerHTML =
+            '<div class="no-conversations">Failed to load conversations</div>';
+        }
+      }
+
+      async function loadConversation(convUuid) {
+        try {
+          // Show loading state
+          const messagesContainer =
+            document.getElementById("messagesContainer");
+          messagesContainer.innerHTML =
+            '<div style="text-align: center; padding: 20px; color: var(--text-secondary);">Loading conversation...</div>';
+
+          const response = await fetch(
+            `https://stu.globalknowledgetech.com:8000/conversations/${encodeURIComponent(
+              currentUser
+            )}/${convUuid}/messages`
+          );
+
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+
+          const data = await response.json();
+
+          if (data.success && data.messages) {
+            // Clear current messages
+            messagesContainer.innerHTML = "";
+
+            // Update conversation ID
+            conversationId = convUuid;
+
+            // Reset message counter and reactions
+            messageIdCounter = 0;
+            reactions = {};
+            latestAssistantMessageId = null;
+
+            // Populate messages
+            data.messages.forEach((msg, index) => {
+              const messageId = addMessage(msg.role, msg.content);
+
+              // Track the last assistant message for reactions
+              if (msg.role === "assistant") {
+                if (latestAssistantMessageId) {
+                  disableReactionsForMessage(latestAssistantMessageId);
+                }
+                latestAssistantMessageId = messageId;
+              }
+            });
+
+            // Show reaction buttons only for the latest assistant message
+            if (latestAssistantMessageId) {
+              showReactionButtons(latestAssistantMessageId);
+            }
+
+            // Update active state in sidebar
+            document.querySelectorAll(".conversation-item").forEach((item) => {
+              if (
+                item
+                  .querySelector(".conversation-title")
+                  ?.textContent.includes(convUuid.substring(0, 8))
+              ) {
+                item.classList.add("active");
+              } else {
+                item.classList.remove("active");
+              }
+            });
+
+            console.log(`Loaded conversation: ${convUuid}`);
+          }
+        } catch (error) {
+          console.error("Error loading conversation:", error);
+          const messagesContainer =
+            document.getElementById("messagesContainer");
+          messagesContainer.innerHTML =
+            '<div style="text-align: center; padding: 20px; color: #f5576c;">Failed to load conversation. Please try again.</div>';
+        }
+      }
+
+      function handleProfileSelect(selectedType) {
+        // Set user type directly
+        userType = selectedType;
+        
+        // Set a default email based on profile type for backend compatibility
+        currentUser = selectedType === "teacher" 
+          ? "teacher@school.com" 
+          : "student@school.com";
+
+        // Hide profile selector and show chat interface
+        document.getElementById("loginScreen").style.display = "none";
+        document.getElementById("chatInterface").style.display = "block";
+        initializeChat();
+      }
+
+      function handleLogout() {
+        if (ws) {
+          ws.close();
+        }
+        currentUser = null;
+        conversationId = null;
+        document.getElementById("loginScreen").style.display = "flex";
+        document.getElementById("chatInterface").style.display = "none";
+        document.getElementById("messagesContainer").innerHTML = "";
+        userType = null;
+        currentUser = null;
+      }
+
+      function handleNewConversation() {
+        if (
+          confirm("Start a new conversation? Current chat will be cleared.")
+        ) {
+          // Close existing WebSocket if any
+          if (ws) {
+            ws.close();
+          }
+
+          // Clear messages
+          document.getElementById("messagesContainer").innerHTML = "";
+
+          // Clear input
+          document.getElementById("userInput").value = "";
+
+          // Reset conversation ID and initialize new chat
+          conversationId = null;
+          initializeChat();
+        }
+      }
+
+      function handleBotChange() {
+        const newBot = document.getElementById("botSelector").value;
+        if (
+          confirm("Switching bots will start a new conversation. Continue?")
+        ) {
+          currentBot = newBot;
+          initializeChat();
+          document.getElementById("messagesContainer").innerHTML = "";
+
+          // Reload conversations list if sidebar is open
+          if (isSidebarOpen) {
+            loadConversationsList();
+          }
+        } else {
+          // Revert selection
+          document.getElementById("botSelector").value = currentBot;
+        }
+      }
+
+      function handleLanguageChange() {
+        currentLanguage = document.getElementById("languageSelector").value;
+        console.log("Language changed to:", currentLanguage);
+      }
+
+      async function initializeChat() {
+        currentBot = document.getElementById("botSelector").value;
+
+        try {
+          // Create AbortController for timeout
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 15000); // 15 second timeout
+
+          const response = await fetch(
+            `https://stu.globalknowledgetech.com:8000/conversations/createnull?user_uuid=${encodeURIComponent(
+              currentUser
+            )}&bot_id=${currentBot}`,
+            {
+              method: "POST",
+              signal: controller.signal,
+            }
+          );
+
+          clearTimeout(timeoutId);
+
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+
+          const data = await response.json();
+          conversationId = data.conversation_uuid;
+
+          console.log("Conversation created:", conversationId);
+
+          // Add welcome message
+          addMessage(
+            "assistant",
+            "Hello! I'm your AI assistant. How can I help you today?"
+          );
+          if (isSidebarOpen) {
+            loadConversationsList();
+          }
+        } catch (error) {
+          console.error("Error creating conversation:", error);
+          
+          let errorMessage = "⚠️ Failed to initialize chat. ";
+          
+          if (error.name === 'AbortError') {
+            errorMessage += "Request timed out. The server may be unreachable. Please check your connection and try again.";
+          } else if (error.message.includes('Failed to fetch') || error.message.includes('ERR_CONNECTION_TIMED_OUT')) {
+            errorMessage += "Connection timed out. The server may be unreachable. Please check your internet connection and try again.";
+          } else if (error.message.includes('NetworkError') || error.message.includes('ERR_INTERNET_DISCONNECTED')) {
+            errorMessage += "No internet connection. Please check your network settings.";
+          } else {
+            errorMessage += error.message || "Please check your connection and try again.";
+          }
+          
+          addMessage(
+            "assistant",
+            errorMessage,
+            true
+          );
+        }
+      }
+
+      function sendMessage() {
+        const input = document.getElementById("userInput");
+        const message = input.value.trim();
+
+        if (!message) return;
+
+        if (!conversationId) {
+          alert("Please wait for the chat to initialize.");
+          return;
+        }
+
+        // Add user message to UI
+        addMessage("user", message);
+        input.value = "";
+
+        // Connect to WebSocket
+        connectWebSocket(message);
+      }
+
+      function connectWebSocket(userMessage) {
+        // Close existing connection if any
+        if (ws) {
+          ws.close();
+        }
+
+        // Create assistant message placeholder immediately
+        let assistantMessageId = addMessage("assistant", "");
+        showTypingIndicator(assistantMessageId);
+        let fullResponse = "";
+
+        // Create WebSocket connection
+        ws = new WebSocket(
+          "wss://stu.globalknowledgetech.com:8000/generate/response/stream"
+        );
+
+        // Set connection timeout
+        const connectionTimeout = setTimeout(() => {
+          if (ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.CLOSED) {
+            console.error("WebSocket connection timeout");
+            ws.close();
+            updateMessage(
+              assistantMessageId,
+              "⚠️ Error: Connection timeout. The WebSocket server may be unreachable. Please check your connection and try again.",
+              true
+            );
+          }
+        }, 10000); // 10 second connection timeout
+
+        ws.onopen = function () {
+          console.log("WebSocket connected");
+          clearTimeout(connectionTimeout);
+
+          // Select appropriate system prompt based on user type
+          const systemPrompt =
+            userType === "teacher"
+              ? TEACHER_HELPER_SYSTEM_PROMPT
+              : STUDENT_HELPER_SYSTEM_PROMPT;
+
+          // Send message payload
+          const payload = {
+            input: userMessage,
+            user_id: currentUser,
+            language: currentLanguage,
+            bot_details: {
+              collection: currentBot,
+              super_prompt: systemPrompt,
+              top_k: 5,
+            },
+            convo_id: conversationId,
+            temperature: 0.7,
+            max_tokens: 2048,
+          };
+
+          ws.send(JSON.stringify(payload));
+        };
+
+        ws.onmessage = function (event) {
+          const chunk = event.data;
+
+          // Check if chunk contains <EOT> token
+          if (chunk.includes("<EOT>")) {
+            // Add only the part before <EOT>
+            const beforeEOT = chunk.split("<EOT>")[0];
+            fullResponse += beforeEOT;
+            updateMessage(assistantMessageId, fullResponse);
+
+            // Show reaction buttons after stream completes
+            showReactionButtons(assistantMessageId);
+
+            ws.close();
+            return;
+          }
+
+          // Check if fullResponse already contains <EOT>
+          if (fullResponse.includes("<EOT>")) {
+            return;
+          }
+
+          fullResponse += chunk;
+
+          // Update message with streaming content (without reactions)
+          updateMessage(assistantMessageId, fullResponse, false, false);
+        };
+
+        ws.onerror = function (error) {
+          console.error("WebSocket error:", error);
+          clearTimeout(connectionTimeout);
+          
+          let errorMsg = "⚠️ Error: Failed to connect to the chat server. ";
+          
+          // Check WebSocket state for more specific error messages
+          if (ws.readyState === WebSocket.CLOSED) {
+            errorMsg += "The WebSocket server is unreachable. This could be due to:\n";
+            errorMsg += "- Server is down or not responding\n";
+            errorMsg += "- Network connectivity issues\n";
+            errorMsg += "- Firewall blocking the connection\n\n";
+            errorMsg += "Please check your connection and try again.";
+          } else if (ws.readyState === WebSocket.CONNECTING) {
+            errorMsg += "Connection attempt failed. The server may be unreachable.";
+          } else {
+            errorMsg += "An unexpected error occurred. Please try again.";
+          }
+          
+          updateMessage(
+            assistantMessageId,
+            errorMsg,
+            true
+          );
+        };
+
+        ws.onclose = function (event) {
+          console.log("WebSocket closed", event.code, event.reason);
+          clearTimeout(connectionTimeout);
+          ws = null;
+          
+          // Only show error if it closed unexpectedly (not a normal close)
+          // Normal close has code 1000, abnormal closes have other codes
+          if (event.code !== 1000 && fullResponse === "") {
+            // Connection closed before receiving any data
+            if (!assistantMessageId || document.getElementById(assistantMessageId)?.querySelector('.error-message')) {
+              // Error already shown, don't duplicate
+              return;
+            }
+            updateMessage(
+              assistantMessageId,
+              "⚠️ Connection closed unexpectedly. Please try sending your message again.",
+              true
+            );
+          }
+        };
+      }
+
+      function addMessage(role, content, isError = false) {
+        const messagesContainer = document.getElementById("messagesContainer");
+        const messageId = `msg-${messageIdCounter++}`;
+
+        const messageDiv = document.createElement("div");
+        messageDiv.id = messageId;
+        messageDiv.className = `list-item ${
+          role === "user" ? "user-message" : "assistant-message"
+        }`;
+
+        if (isError) {
+          messageDiv.classList.add("error-message");
+        }
+
+        // Render markdown for assistant messages with sanitization
+        const renderedContent =
+          role === "assistant" && content
+            ? DOMPurify.sanitize(marked.parse(content))
+            : content;
+
+        // Add reaction buttons for assistant messages
+        const reactionButtons =
+          role === "assistant"
+            ? `
+    <div class="reaction-buttons" id="reactions-${messageId}">
+        <button class="reaction-btn" data-reaction="like" onclick="handleReaction('${messageId}', 'like')">
+            👍
+        </button>
+        <button class="reaction-btn" data-reaction="dislike" onclick="handleReaction('${messageId}', 'dislike')">
+            👎
+        </button>
+    </div>
+`
+            : "";
+
+        messageDiv.innerHTML = `
+    <div style="font-weight: 600; margin-bottom: 5px; color: ${
+      role === "user" ? "rgba(255, 255, 255, 0.9)" : "var(--gold)"
+    };">
+        ${role === "user" ? "👤 You" : "🤖 Assistant"}
+    </div>
+    <div class="message-content">${renderedContent}</div>
+`;
+        messagesContainer.appendChild(messageDiv);
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+        // Track latest assistant message and disable reactions for previous messages
+        if (role === "assistant") {
+          // Disable reactions for the previous assistant message
+          if (latestAssistantMessageId) {
+            disableReactionsForMessage(latestAssistantMessageId);
+          }
+          latestAssistantMessageId = messageId;
+        }
+
+        return messageId;
+      }
+
+      function updateMessage(messageId, content, isError = false) {
+        const messageDiv = document.getElementById(messageId);
+        if (messageDiv) {
+          const contentDiv = messageDiv.querySelector(".message-content");
+
+          if (isError) {
+            messageDiv.classList.add("error-message");
+            contentDiv.innerHTML = content;
+          } else {
+            contentDiv.innerHTML = DOMPurify.sanitize(marked.parse(content));
+          }
+
+          // Auto-scroll to bottom
+          const container = document.getElementById("messagesContainer");
+          container.scrollTop = container.scrollHeight;
+        }
+      }
+
+      function showTypingIndicator(messageId) {
+        const messageDiv = document.getElementById(messageId);
+        if (messageDiv) {
+          const contentDiv = messageDiv.querySelector(".message-content");
+          contentDiv.innerHTML =
+            '<div class="typing-indicator"><span></span><span></span><span></span></div>';
+        }
+      }
+
+      function showReactionButtons(messageId) {
+        const messageDiv = document.getElementById(messageId);
+        if (messageDiv) {
+          // Check if reaction buttons already exist
+          let reactionsDiv = messageDiv.querySelector(".reaction-buttons");
+          if (!reactionsDiv) {
+            reactionsDiv = document.createElement("div");
+            reactionsDiv.className = "reaction-buttons";
+            reactionsDiv.id = `reactions-${messageId}`;
+            reactionsDiv.innerHTML = `
+                <button class="reaction-btn" data-reaction="like" onclick="handleReaction('${messageId}', 'like')">
+                    👍
+                </button>
+                <button class="reaction-btn" data-reaction="dislike" onclick="handleReaction('${messageId}', 'dislike')">
+                    👎
+                </button>
+            `;
+            messageDiv.appendChild(reactionsDiv);
+          }
+        }
+      }
+
+      function handleReaction(messageId, reaction) {
+        // Only allow reaction if it's the latest message and hasn't been reacted to
+        if (messageId !== latestAssistantMessageId || reactions[messageId]) {
+          return;
+        }
+
+        // Store the reaction
+        reactions[messageId] = reaction;
+
+        // Update UI to show the reaction
+        const reactionsDiv = document.getElementById(`reactions-${messageId}`);
+        if (reactionsDiv) {
+          const buttons = reactionsDiv.querySelectorAll(".reaction-btn");
+          buttons.forEach((btn) => {
+            const btnReaction = btn.getAttribute("data-reaction");
+            if (btnReaction === reaction) {
+              btn.classList.add("reacted");
+            }
+            btn.disabled = true;
+          });
+        }
+
+        console.log(`User reacted with ${reaction} to message ${messageId}`);
+        // You can send this to your backend here if needed
+      }
+
+      function disableReactionsForMessage(messageId) {
+        const reactionsDiv = document.getElementById(`reactions-${messageId}`);
+        if (reactionsDiv && !reactions[messageId]) {
+          // If no reaction was given, hide the buttons
+          reactionsDiv.style.display = "none";
+        }
+      }
+    </script>
+  </body>
+</html>
